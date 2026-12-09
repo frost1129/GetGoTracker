@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GetGo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Read-only Progress Slider Styling */
+    .readonly-slider-track {
+      position: relative;
+      width: 100%;
+      height: 14px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .readonly-slider-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .readonly-slider-thumb {
+      position: absolute;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+      transform: translate(-50%, -50%);
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <!-- Minimal Top Navigation Bar: ONLY "GetGo" -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center">
+      <a href="#" class="inline-flex items-center gap-2.5 focus:outline-none">
+        <span class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-black text-base flex items-center justify-center shadow-xs">
+          G
+        </span>
+        <span class="text-xl font-black tracking-tight bg-gradient-to-r from-slate-900 via-indigo-900 to-indigo-700 bg-clip-text text-transparent">
+          GetGo
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <!-- Main Dashboard Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <!-- Section 1: Read-Only Overall Progress Slider & Dynamic System-Date Alert Banner -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 mb-1.5">
+            Tiến độ ôn tập tổng thể (09/12 – 18/12/2026)
+          </span>
+          <div class="flex items-baseline gap-3 flex-wrap">
+            <h1 id="overallSummaryText" class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              0 / 82 Pomodoro • 0%
+            </h1>
+            <span id="overallHoursText" class="text-sm font-medium text-slate-500">
+              (0.0 / 41.0 giờ học)
+            </span>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500">
+          Tự động cập nhật khi bạn tick hoàn thành từng box Pomodoro bên dưới
+        </p>
+      </div>
+
+      <!-- Read-Only Visual Progress Slider with 0%, 25%, 50%, 75%, 100% Tick Marks -->
+      <div class="space-y-3 pt-1 select-none pointer-events-none" aria-hidden="true">
+        <div class="relative px-3">
+          <div
+            id="overallReadonlySlider"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="82"
+            aria-valuenow="0"
+            aria-label="Thanh tiến độ tổng thể Pomodoro"
+            class="readonly-slider-track"
+          >
+            <div id="overallSliderFill" class="readonly-slider-fill" style="width: 0%"></div>
+            <div id="overallSliderThumb" class="readonly-slider-thumb" style="left: 0%"></div>
+          </div>
+
+          <!-- 0%, 25%, 50%, 75%, 100% Tick Marks -->
+          <div class="flex justify-between items-start mt-2 text-[11px] font-bold text-slate-400">
+            <div class="flex flex-col items-start">
+              <span class="w-0.5 h-1.5 bg-slate-300 mb-0.5"></span>
+              <span>0%</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="w-0.5 h-1.5 bg-slate-300 mb-0.5"></span>
+              <span>25%</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="w-0.5 h-1.5 bg-slate-300 mb-0.5"></span>
+              <span>50%</span>
+            </div>
+            <div class="flex flex-col items-center">
+              <span class="w-0.5 h-1.5 bg-slate-300 mb-0.5"></span>
+              <span>75%</span>
+            </div>
+            <div class="flex flex-col items-end">
+              <span class="w-0.5 h-1.5 bg-slate-300 mb-0.5"></span>
+              <span>100%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Exam Milestone Legend -->
+        <div class="flex flex-wrap justify-between gap-2 text-[11px] font-medium text-slate-500 pt-1 border-t border-slate-100">
+          <span>Bắt đầu: 09/12 (0 Pomo)</span>
+          <span class="text-indigo-600 font-semibold">15/12: Thi Môn 1 (64 Pomo)</span>
+          <span class="text-emerald-600 font-semibold">16/12: Thi Môn 2 (70 Pomo)</span>
+          <span class="text-amber-600 font-semibold">18/12: Thi Môn 3 (82 Pomo)</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Behind-Schedule Alert System (Driven strictly by live system Date) -->
+      <div id="scheduleAlertBox" class="rounded-xl border p-4 transition-all duration-300">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </section>
+
+    <!-- Section 2: 3 Subject Overview Cards (with dynamic exam countdown) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4" id="subjectCardsContainer">
+      <!-- Populated dynamically by JS -->
+    </section>
+
+    <!-- Section 3: Filter Controls -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <!-- Subject Filter Buttons -->
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 mr-1">Môn:</span>
+        <button onclick="setSubjectFilter('all')" data-sub-filter="all" class="sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition cursor-pointer">
+          Tất cả (82)
+        </button>
+        <button onclick="setSubjectFilter('ktht')" data-sub-filter="ktht" class="sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+          Kiến trúc HT (30)
+        </button>
+        <button onclick="setSubjectFilter('cstoan')" data-sub-filter="cstoan" class="sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+          Cơ sở Toán (28)
+        </button>
+        <button onclick="setSubjectFilter('ktdl')" data-sub-filter="ktdl" class="sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+          Kỹ thuật DL (24)
+        </button>
+      </div>
+
+      <!-- Status Filter -->
+      <div class="inline-flex rounded-xl bg-slate-100 p-1 self-start sm:self-auto">
+        <button onclick="setStatusFilter('all')" data-status-filter="all" class="status-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+          Tất cả
+        </button>
+        <button onclick="setStatusFilter('pending')" data-status-filter="pending" class="status-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Chưa hoàn thành
+        </button>
+        <button onclick="setStatusFilter('completed')" data-status-filter="completed" class="status-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+          Đã hoàn thành
+        </button>
+      </div>
+    </section>
+
+    <!-- Section 4: 10-Day Pomodoro Schedule & Check-off Cards -->
+    <section id="scheduleContainer" class="space-y-5">
+      <!-- Populated dynamically by JS -->
+    </section>
+
+    <!-- Footer Utility Bar: Export JSON, Import JSON & Reset Progress -->
+    <footer class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <p class="text-xs text-slate-500">
+        Dữ liệu tự động lưu trên trình duyệt (<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-700">localStorage</code>). Xuất file JSON để sao lưu hoặc chuyển sang thiết bị khác.
+      </p>
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportProgressJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          <span>Xuất file JSON</span>
+        </button>
+
+        <button onclick="triggerImportJSON()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+          <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+          </svg>
+          <span>Nhập file JSON</span>
+        </button>
+        <input id="importFileInput" type="file" accept=".json,application/json" onchange="handleImportFile(event)" class="hidden" />
+
+        <button onclick="openResetModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition cursor-pointer">
+          <span>Đặt lại tiến độ</span>
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Custom Reset Confirmation Modal (No browser confirm() or alert() used) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+          </svg>
+        </div>
+        <h3 class="text-lg font-bold text-slate-900">Đặt lại toàn bộ tiến độ?</h3>
+      </div>
+      <p class="text-sm text-slate-600 leading-relaxed">
+        Tất cả các ô Pomodoro đã đánh dấu hoàn thành sẽ được xóa khỏi bộ nhớ trình duyệt (<code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">localStorage</code>) và quay về <strong>0 / 82 Pomodoros</strong>.
+      </p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+          Hủy bỏ
+        </button>
+        <button onclick="confirmResetProgress()" class="px-4 py-2 text-xs font-semibold rounded-xl bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs cursor-pointer">
+          Xác nhận đặt lại
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Box -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-300">
+    <div class="bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5">
+      <span id="toastIcon">✅</span>
+      <span id="toastMessage">Đã lưu tiến độ</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATA MODEL: 3 SUBJECTS & 10 DAYS (82 POMODOROS TOTAL)
+    // =========================================================================
+    const SUBJECTS = {
+      ktht: {
+        id: 'ktht',
+        name: 'Kiến trúc Hệ thống Hiện đại',
+        shortName: 'Kiến trúc HT',
+        examDate: '2026-12-15',
+        examLabel: 'Thi 15/12/2026',
+        cheatSheetRule: '2 tờ giấy A4 cheat sheet (4 mặt)',
+        totalPomos: 30,
+        badgeBg: 'bg-indigo-100',
+        badgeText: 'text-indigo-800',
+        borderCol: 'border-indigo-200',
+        barColor: 'bg-indigo-600',
+        accentText: 'text-indigo-600',
+        checkboxAccent: 'accent-indigo-600'
+      },
+      cstoan: {
+        id: 'cstoan',
+        name: 'Cơ sở Toán cho Khoa học Máy tính',
+        shortName: 'Cơ sở Toán',
+        examDate: '2026-12-16',
+        examLabel: 'Thi 16/12/2026',
+        cheatSheetRule: 'Toàn bộ tài liệu viết tay',
+        totalPomos: 28,
+        badgeBg: 'bg-emerald-100',
+        badgeText: 'text-emerald-800',
+        borderCol: 'border-emerald-200',
+        barColor: 'bg-emerald-600',
+        accentText: 'text-emerald-600',
+        checkboxAccent: 'accent-emerald-600'
+      },
+      ktdl: {
+        id: 'ktdl',
+        name: 'Kỹ thuật Dữ liệu',
+        shortName: 'Kỹ thuật DL',
+        examDate: '2026-12-18',
+        examLabel: 'Thi 18/12/2026',
+        cheatSheetRule: 'Tài liệu giấy in không giới hạn',
+        totalPomos: 24,
+        badgeBg: 'bg-amber-100',
+        badgeText: 'text-amber-800',
+        borderCol: 'border-amber-200',
+        barColor: 'bg-amber-500',
+        accentText: 'text-amber-600',
+        checkboxAccent: 'accent-amber-600'
+      }
+    };
+
+    const SCHEDULE_DATA = [
+      {
+        date: '2026-12-09',
+        displayDate: 'Thứ Tư, 09/12/2026',
+        subtitle: 'Khởi động & Nắm khung xương 3 môn',
+        dailyTarget: 8,
+        cumulativeTarget: 8,
+        examBadge: null,
+        tasks: [
+          {
+            id: 'd09-t1',
+            subject: 'ktht',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Review_final_2026.pdf, ASA_Intro_2026.pdf & Lec02_ASA.pdf: công thức CPU Time, CPI, Speedup, Định luật Amdahl và phân loại ISA (Stack, Accumulator, Load-Store/MIPS).',
+            deliverable: 'Phác thảo nháp Mặt 1 tờ A4 (nửa trên): bộ công thức hiệu năng + bảng so sánh RISC/CISC & Addressing modes.'
+          },
+          {
+            id: 'd09-t2',
+            subject: 'ktht',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Giải 6 bài tập mẫu phần Performance & Amdahl trong Review_final_2026.pdf (tính speedup cải tiến 1 hoặc 2 thành phần).',
+            deliverable: 'Ghi chú 2 ví dụ mẫu giải nhanh và lỗi sai hay gặp vào nháp Mặt 1 tờ A4.'
+          },
+          {
+            id: 'd09-t3',
+            subject: 'cstoan',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Đọc Tổng hợp dạng bài + Logic Application 1 & 2: luật tương đương logic, phủ định lượng từ (∀, ∃, ∃!) và chuyển sơ đồ mạch điện sang biểu thức mệnh đề.',
+            deliverable: 'Viết tay Chương 1 (phần Logic) vào vở: bảng chân trị, luật De Morgan, công thức lượng từ + 2 bài mạch điện mẫu.'
+          },
+          {
+            id: 'd09-t4',
+            subject: 'ktdl',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Đọc DCMH.CO5173, Chapter 0 & đề mẫu Thi Cuối Kỳ F241-1: nắm cấu trúc đề 8đ trắc nghiệm + 2đ tự luận và quy trình thiết kế CSDL (Chapter 1: Conceptual → Logical → Physical).',
+            deliverable: 'Tạo file Word/Docs Khung tra cứu nhanh Kỹ thuật Dữ liệu: mục lục Chương 1 + sơ đồ quy trình thiết kế CSDL.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-10',
+        displayDate: 'Thứ Năm, 10/12/2026',
+        subtitle: 'Chinh phục Pipelining & Lý thuyết đồ thị',
+        dailyTarget: 10,
+        cumulativeTarget: 18,
+        examBadge: null,
+        tasks: [
+          {
+            id: 'd10-t1',
+            subject: 'ktht',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Lec03-pipelining.pdf & Tổng quan MIPS: hiểu luồng 5 tầng (IF, ID, EX, MEM, WB) và nhận diện 3 loại xung đột (Structural, Data, Control Hazards).',
+            deliverable: 'Phác thảo Mặt 2 tờ A4 (nửa trên): sơ đồ pipeline 5 tầng + điều kiện phát hiện Data Hazard (RAW) và Control Hazard.'
+          },
+          {
+            id: 'd10-t2',
+            subject: 'ktht',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Luyện tính số chu kỳ stall/bubble khi có và không có Forwarding (Bypassing), Branch Prediction (1-bit, 2-bit) và công thức tính CPI thực tế.',
+            deliverable: 'Hoàn thiện Mặt 2 tờ A4: quy tắc đếm chu kỳ stall (load-use hazard = 1 stall) + công thức CPI mới.'
+          },
+          {
+            id: 'd10-t3',
+            subject: 'cstoan',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Học Graph Application 1, 2, 3: công thức tính độ đo Modularity của phân hoạch đồ thị, độ đo Betweenness của cạnh và kiểm tra dãy bậc đồ thị hợp lệ.',
+            deliverable: 'Viết tay Chương 1 (phần Đồ thị) vào vở: công thức Modularity, quy trình đếm đường đi ngắn nhất tính Betweenness + 1 ví dụ giải tay.'
+          },
+          {
+            id: 'd10-t4',
+            subject: 'cstoan',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Ôn thuật toán đồ thị (Dijkstra, Bellman-Ford, Floyd-Warshall, thuật toán Yen tìm K đường đi ngắn nhất) và giải các câu đồ thị trong đề HK232 & HK222.',
+            deliverable: 'Bổ sung vào vở viết tay: bảng độ phức tạp thuật toán đồ thị + mẹo tìm đường đi ngắn thứ 2 bằng tay không sót nhánh.'
+          },
+          {
+            id: 'd10-t5',
+            subject: 'ktdl',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Đọc phần sau của Chapter 1: Chuẩn hóa dữ liệu (1NF, 2NF, 3NF, BCNF) và phân biệt 4 mô hình NoSQL (Key-Value, Document, Column-Family, Graph).',
+            deliverable: 'Cập nhật file in Kỹ thuật Dữ liệu: bảng so sánh nhanh khi nào dùng RDBMS vs. từng loại NoSQL.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-11',
+        displayDate: 'Thứ Sáu, 11/12/2026',
+        subtitle: 'Chinh phục Cache & Đại số tuyến tính',
+        dailyTarget: 10,
+        cumulativeTarget: 28,
+        examBadge: null,
+        tasks: [
+          {
+            id: 'd11-t1',
+            subject: 'ktht',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Lec04-Caches.pdf: cấu trúc Direct Mapped, N-way Set Associative, Fully Associative; cách chia bit địa chỉ (Tag, Index, Byte Offset) và 3Cs.',
+            deliverable: 'Phác thảo Mặt 3 tờ A4 (nửa trên): công thức tính số bit Tag/Index/Offset + sơ đồ ánh xạ Cache.'
+          },
+          {
+            id: 'd11-t2',
+            subject: 'ktht',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Học thuật toán thay thế (LRU, FIFO, Clock, Tree-LRU), chính sách ghi (Write-through/back, Write Allocate/No-Write Allocate) và công thức AMAT (1 mức & nhiều mức).',
+            deliverable: 'Hoàn thiện Mặt 3 tờ A4 (phần Cache): bảng ma trận chính sách ghi + công thức AMAT + 1 ví dụ tra bảng Cache hit/miss.'
+          },
+          {
+            id: 'd11-t3',
+            subject: 'cstoan',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Học Linear algebra.pdf: không gian con (span), tích trong, hình chiếu trực giao lên không gian con/mặt phẳng (W⊥), chuẩn Euclide ma trận.',
+            deliverable: 'Viết tay Chương 2 (Đại số tuyến tính - phần 1): công thức hình chiếu trực giao + tính chất ma trận chiếu trực giao (luôn chéo hóa được).'
+          },
+          {
+            id: 'd11-t4',
+            subject: 'cstoan',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Luyện phân rã LU Doolittle (tìm ma trận L, U), giá trị riêng/vector riêng, phân rã SVD và lập ma trận PageRank (Mx = x).',
+            deliverable: 'Viết tay Chương 2 (phần 2): quy trình giải Doolittle 3x3 + công thức PageRank có damping factor d.'
+          },
+          {
+            id: 'd11-t5',
+            subject: 'ktdl',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Đọc Chapter 2 - Data Warehouse: phân biệt OLTP vs. OLAP, thiết kế Star Schema vs. Snowflake Schema (Fact, Dimension, Grain).',
+            deliverable: 'Cập nhật file in Kỹ thuật Dữ liệu: checklist 4 bước thiết kế Star Schema để ăn trọn điểm câu tự luận 33.1 / 34.1.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-12',
+        displayDate: 'Thứ Bảy, 12/12/2026',
+        subtitle: 'Virtual Memory, Multiprocessor & Giải tích tối ưu',
+        dailyTarget: 10,
+        cumulativeTarget: 38,
+        examBadge: null,
+        tasks: [
+          {
+            id: 'd12-t1',
+            subject: 'ktht',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Lec04-part2_VM.pdf & VirtualMemory_PresentationAssignment: dịch địa chỉ ảo → vật lý, Page Table, kích thước Page Table, TLB hit/miss và Page Fault.',
+            deliverable: 'Bổ sung vào Mặt 3 tờ A4 (nửa dưới): sơ đồ luồng dịch địa chỉ qua TLB → Page Table → Cache + công thức tính dung lượng Page Table.'
+          },
+          {
+            id: 'd12-t2',
+            subject: 'ktht',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Đọc Nhóm 8 - Multiprocessor I & Group10_Multiprocessor2: phân loại Flynn (SISD/SIMD/MISD/MIMD), UMA vs. NUMA, Superpipeline/Superscalar/VLIW, Data Dependencies (RAW/WAR/WAW).',
+            deliverable: 'Phác thảo Mặt 4 tờ A4 (nửa trên): bảng phân loại Flynn, UMA/NUMA và cách nhận diện RAW/WAR/WAW.'
+          },
+          {
+            id: 'd12-t3',
+            subject: 'ktht',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Nắm đồng bộ hóa (Spin Lock, Barrier) và giao thức nhất quán Cache: Snoopy vs. Directory-based, sơ đồ chuyển trạng thái MSI và MESI.',
+            deliverable: 'Hoàn thiện Mặt 4 tờ A4 (nửa dưới): bảng chuyển trạng thái Bus Read/Write của giao thức MESI.'
+          },
+          {
+            id: 'd12-t4',
+            subject: 'cstoan',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Đọc Calculus (1).pdf: đạo hàm riêng, vector Gradient (∇f), ma trận Jacobian, ma trận Hessian và điều kiện xác định tính lồi của hàm nhiều biến.',
+            deliverable: 'Viết tay Chương 3 (Giải tích & Tối ưu): tiêu chuẩn ma trận Hessian xác định dương/nửa xác định dương để kết luận hàm lồi.'
+          },
+          {
+            id: 'd12-t5',
+            subject: 'cstoan',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Luyện giải dạng bài Gradient Descent với Exact Line-Search (t = argmin f(x + sΔx)) xuất hiện liên tục trong đề HK232 & HK231.',
+            deliverable: 'Viết tay công thức giải tổng quát Exact Line-Search cho hàm toàn phương f(x) = 1/2 x^T Q x - c^T x.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-13',
+        displayDate: 'Chủ Nhật, 13/12/2026',
+        subtitle: 'Xác suất Bayes & Hoàn thiện Cheat Sheet Môn 1 + Môn 2',
+        dailyTarget: 10,
+        cumulativeTarget: 48,
+        examBadge: null,
+        tasks: [
+          {
+            id: 'd13-t1',
+            subject: 'cstoan',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Probability.pdf & Probability and information theory (1).pdf: xác suất đầy đủ, Suy diễn Bayes, kỳ vọng & phương sai tổ hợp tuyến tính Var(aX + bY).',
+            deliverable: 'Viết tay Chương 4 (Xác suất & Thống kê): cây xác suất Bayes + bảng công thức E[X], Var(X) các phân phối Nhị thức, Hình học, Đều, Mũ.'
+          },
+          {
+            id: 'd13-t2',
+            subject: 'cstoan',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Học biến ngẫu nhiên liên tục (tìm hằng số chuẩn hóa PDF), xác suất hình học và công thức Entropy H(X), KL Divergence D_KL(P || Q).',
+            deliverable: 'Hoàn thiện Chương 4 trong vở viết tay: công thức tích phân PDF + công thức Entropy/KL Divergence.'
+          },
+          {
+            id: 'd13-t3',
+            subject: 'cstoan',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Làm trọn vẹn 1 đề thi thử bấm giờ 70 phút (2024__HCMUT__HK232_CO5263), chỉ được dùng cuốn vở viết tay vừa lập.',
+            deliverable: 'Đánh dấu lại những công thức bị thiếu hoặc khó tìm trong vở viết tay để bổ sung ngay.'
+          },
+          {
+            id: 'd13-t4',
+            subject: 'ktht',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Rà soát lại toàn bộ Review_final_2026.pdf: giải lại toàn bộ câu hỏi trắc nghiệm/tự luận trong slide ôn tập cuối kỳ.',
+            deliverable: 'Chốt danh sách kiến thức "sống còn" cần đưa lên 4 mặt A4 chính thức.'
+          },
+          {
+            id: 'd13-t5',
+            subject: 'ktht',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Chép/soạn bản sạch 2 tờ A4 (4 mặt) cho môn Kiến trúc Hệ thống Hiện đại (chia cột rõ ràng, đóng khung công thức, highlight phân vùng).',
+            deliverable: 'Hoàn thành 100% 2 tờ A4 Cheat Sheet sẵn sàng mang vào phòng thi ngày 15/12.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-14',
+        displayDate: 'Thứ Hai, 14/12/2026',
+        subtitle: 'Ngày trước thi Môn 1: Kiến trúc Hệ thống Hiện đại',
+        dailyTarget: 10,
+        cumulativeTarget: 58,
+        examBadge: 'Ngày mai thi Môn 1',
+        tasks: [
+          {
+            id: 'd14-t1',
+            subject: 'ktht',
+            pomoLabels: ['P1', 'P2', 'P3'],
+            goal: 'Luyện giải sâu 3 dạng bài tập tính toán nặng ký: (1) Amdahl\'s Law; (2) Đếm chu kỳ Pipeline & Forwarding; (3) Tính Hit/Miss Cache & dịch địa chỉ Virtual Memory.',
+            deliverable: 'Thành thạo tốc độ tra cứu trên 2 tờ A4 (mỗi công thức tìm thấy dưới 5 giây).'
+          },
+          {
+            id: 'd14-t2',
+            subject: 'ktht',
+            pomoLabels: ['P4', 'P5', 'P6'],
+            goal: 'Ôn lý thuyết bẫy trắc nghiệm từ Nhóm 8 - Multiprocessor I, Group10_Multiprocessor2 & Lec02_ASA (Out-of-order, Tomasulo, VLIW, MESI).',
+            deliverable: 'Tinh chỉnh/bổ sung các ghi chú nhỏ vào khoảng trống còn lại trên 2 tờ A4.'
+          },
+          {
+            id: 'd14-t3',
+            subject: 'ktht',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Chạy thử 1 bài kiểm tra tổng hợp kiến thức toàn bộ 5 chương (bấm giờ nghiêm túc, chỉ dùng 2 tờ A4).',
+            deliverable: 'Kiểm chứng độ phủ cheat sheet; in 2 tờ A4 và kẹp sẵn vào túi hồ sơ thi.'
+          },
+          {
+            id: 'd14-t4',
+            subject: 'cstoan',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Đọc lướt lại 4 chương trong cuốn vở viết tay Cơ sở Toán để giữ mạch nhớ trước khi nghỉ ngơi.',
+            deliverable: 'Ngủ trước 23:00 để đảm bảo sự tỉnh táo cho bài thi ngày mai.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-15',
+        displayDate: 'Thứ Ba, 15/12/2026',
+        subtitle: 'THI MÔN 1 & Bứt tốc Môn 2: Cơ sở Toán',
+        dailyTarget: 6,
+        cumulativeTarget: 64,
+        examBadge: 'THI MÔN 1: Kiến trúc HT',
+        tasks: [
+          {
+            id: 'd15-t1',
+            subject: 'cstoan',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Giải đề Mathematical_Foundation_HK_231_with_keys.pdf (20 câu / 70 phút) chỉ sử dụng cuốn vở viết tay.',
+            deliverable: 'Xác định các dạng câu hay nhầm dấu/nhầm công thức (đặc biệt phần SVD, PageRank, Bayes).'
+          },
+          {
+            id: 'd15-t2',
+            subject: 'cstoan',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Giải đề Final_Maths4CS_055263_221 & Math4CS_055263_HK222 (tập trung các câu lạ/khó trong 2 đề này).',
+            deliverable: 'Chép tay bổ sung lời giải mẫu của các câu khó/lạ vừa gặp vào cuối cuốn vở viết tay.'
+          },
+          {
+            id: 'd15-t3',
+            subject: 'cstoan',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Đánh số trang cuốn vở viết tay và lập Trang Mục lục 10 dòng ở bìa đầu; kiểm tra pin máy tính cầm tay.',
+            deliverable: 'Hoàn thành 100% Bộ tài liệu viết tay cho kỳ thi ngày 16/12; ngủ sớm.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-16',
+        displayDate: 'Thứ Tư, 16/12/2026',
+        subtitle: 'THI MÔN 2 & Chuyển trục sang Môn 3: Kỹ thuật Dữ liệu',
+        dailyTarget: 6,
+        cumulativeTarget: 70,
+        examBadge: 'THI MÔN 2: Cơ sở Toán',
+        tasks: [
+          {
+            id: 'd16-t1',
+            subject: 'ktdl',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Data Engineering - Chapter 2: kiến trúc Data Warehouse (2-tier, 3-tier), Data Lake, Lakehouse, quy trình ETL vs. ELT và 4 trụ cột Data Pipeline.',
+            deliverable: 'Thêm vào file in: bảng phân biệt các kiến trúc DW & sơ đồ luồng ETL/ELT.'
+          },
+          {
+            id: 'd16-t2',
+            subject: 'ktdl',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Đọc 055240_Data Engineering - 3. Indexing and Query Performance: cơ chế B+-Tree, Hash Index, LSM-Tree (C0 in-memory, C1..Ck on-disk, merge compaction).',
+            deliverable: 'Thêm vào file in: bảng so sánh đọc/ghi/không gian lưu trữ giữa B+-Tree, Hash và LSM-Tree.'
+          },
+          {
+            id: 'd16-t3',
+            subject: 'ktdl',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Đọc Data Engineering - Chapter 3: Transaction vs. Batch (MapReduce) vs. Stream (Spark Streaming).',
+            deliverable: 'Thêm vào file in: bảng so sánh MapReduce vs. Spark Streaming + 3 case studies tiêu biểu.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-17',
+        displayDate: 'Thứ Năm, 17/12/2026',
+        subtitle: 'Tổng lực Môn 3: Kỹ thuật Dữ liệu',
+        dailyTarget: 10,
+        cumulativeTarget: 80,
+        examBadge: 'Ngày mai thi Môn 3',
+        tasks: [
+          {
+            id: 'd17-t1',
+            subject: 'ktdl',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc Data Engineering - Chapter 4: Quality Control, Security & Privacy, Pipeline Optimization, Automation, Evolution và trả lời 4 câu Review cuối slide.',
+            deliverable: 'Thêm vào file in: Bộ khung trả lời mẫu cho các câu hỏi mở về thách thức & giải pháp Kỹ thuật Dữ liệu.'
+          },
+          {
+            id: 'd17-t2',
+            subject: 'ktdl',
+            pomoLabels: ['P3', 'P4'],
+            goal: 'Giải trọn vẹn 32 câu trắc nghiệm trong đề Thi Cuối Kỳ Kỹ Thuật Dữ Liệu 055240 F241-1 27 12 2024.pdf, đối chiếu từng câu với vị trí slide gốc.',
+            deliverable: 'Đánh dấu vị trí các câu hay hỏi trong slide để khi thi tra ra ngay lập tức.'
+          },
+          {
+            id: 'd17-t3',
+            subject: 'ktdl',
+            pomoLabels: ['P5', 'P6'],
+            goal: 'Luyện viết tay hoàn chỉnh Câu tự luận 33 & 34 trong đề F241-1 (Star Schema + phác thảo kiến trúc Big Data theo 4 ý chấm điểm).',
+            deliverable: 'Soạn sẵn Template trả lời Tự luận 2 điểm (đủ 4 gạch đầu dòng ăn điểm tối đa) đưa vào file in.'
+          },
+          {
+            id: 'd17-t4',
+            subject: 'ktdl',
+            pomoLabels: ['P7', 'P8'],
+            goal: 'Đi in toàn bộ bộ tài liệu Kỹ thuật Dữ liệu (slide các chương + file tổng hợp bảng so sánh & template tự luận), đánh số trang liên tục.',
+            deliverable: 'Cầm trên tay xấp tài liệu giấy in đầy đủ, rõ ràng.'
+          },
+          {
+            id: 'd17-t5',
+            subject: 'ktdl',
+            pomoLabels: ['P9', 'P10'],
+            goal: 'Dán giấy nhớ phân trang (sticky tabs) theo 5 màu: (1) DB Design & NoSQL, (2) Data Warehouse & Pipeline, (3) Indexing & LSM-Tree, (4) MapReduce/Spark & Chapter 4, (5) Template Tự luận & Mục lục.',
+            deliverable: 'Hoàn thành 100% Bộ tài liệu tra cứu siêu tốc; nghỉ ngơi.'
+          }
+        ]
+      },
+      {
+        date: '2026-12-18',
+        displayDate: 'Thứ Sáu, 18/12/2026',
+        subtitle: 'THI MÔN 3: Kỹ thuật Dữ liệu — Về đích!',
+        dailyTarget: 2,
+        cumulativeTarget: 82,
+        examBadge: 'THI MÔN 3: Kỹ thuật DL',
+        tasks: [
+          {
+            id: 'd18-t1',
+            subject: 'ktdl',
+            pomoLabels: ['P1', 'P2'],
+            goal: 'Đọc lướt Tờ Mục lục phân màu và đọc lại 1 lượt Template giải câu tự luận Star Schema / Big Data Architecture.',
+            deliverable: 'Tự tin vào phòng thi môn cuối cùng.'
+          }
+        ]
+      }
+    ];
+
+    const STORAGE_KEY = 'getgo_exam_tracker_2026_v1';
+    const TOTAL_POMOS = 82;
+    const SCHEDULE_START_DATE = '2026-12-09';
+    const SCHEDULE_END_DATE = '2026-12-18';
+
+    // Valid Pomodoro keys whitelist for safe JSON import
+    const VALID_POMO_KEYS = new Set();
+    SCHEDULE_DATA.forEach((day) => {
+      day.tasks.forEach((task) => {
+        task.pomoLabels.forEach((_, idx) => {
+          VALID_POMO_KEYS.add(`${task.id}:${idx}`);
+        });
+      });
+    });
+
+    // =========================================================================
+    // 2. APPLICATION STATE, LIVE SYSTEM DATE HELPERS & STORAGE
+    // =========================================================================
+    let completedPomos = {};
+    let activeSubjectFilter = 'all';
+    let activeStatusFilter = 'all';
+    let lastRenderedDateStr = '';
+
+    // Always read live local device time via new Date() without hardcoding
+    function getSystemDateInfo() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+
+      const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      const weekdayName = weekdays[now.getDay()];
+
+      return {
+        isoDate: `${yyyy}-${mm}-${dd}`,
+        formattedDate: `${dd}/${mm}/${yyyy}`,
+        fullDisplay: `${weekdayName}, ${dd}/${mm}/${yyyy}`,
+        midnightLocal: new Date(yyyy, now.getMonth(), now.getDate())
+      };
+    }
+
+    function parseLocalDateMidnight(isoStr) {
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function getDaysUntilExam(examIsoStr, todayMidnight) {
+      const examMidnight = parseLocalDateMidnight(examIsoStr);
+      const diffMs = examMidnight.getTime() - todayMidnight.getTime();
+      return Math.round(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            completedPomos = parsed;
+          }
+        }
+      } catch (err) {
+        console.error('Lỗi đọc localStorage:', err);
+        completedPomos = {};
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(completedPomos));
+      } catch (err) {
+        console.error('Lỗi lưu localStorage:', err);
+      }
+    }
+
+    // =========================================================================
+    // 3. PROGRESS CALCULATION & SYSTEM-DATE BEHIND-SCHEDULE ALERT
+    // =========================================================================
+    function getCompletedStats() {
+      let totalDone = 0;
+      const bySubject = { ktht: 0, cstoan: 0, ktdl: 0 };
+      const byDay = {};
+
+      SCHEDULE_DATA.forEach((day) => {
+        let dayDone = 0;
+        day.tasks.forEach((task) => {
+          task.pomoLabels.forEach((_, idx) => {
+            const key = `${task.id}:${idx}`;
+            if (completedPomos[key]) {
+              totalDone++;
+              bySubject[task.subject]++;
+              dayDone++;
+            }
+          });
+        });
+        byDay[day.date] = dayDone;
+      });
+
+      return { totalDone, bySubject, byDay };
+    }
+
+    function getPrioritySubjectAdvice(isoDate) {
+      if (isoDate <= '2026-12-15') {
+        return 'Ưu tiên hoàn thành ngay các mục của môn <strong>Kiến trúc Hệ thống Hiện đại</strong> và đóng gói <strong>2 tờ A4 cheat sheet (4 mặt)</strong> cho ngày thi 15/12.';
+      }
+      if (isoDate === '2026-12-16') {
+        return 'Ưu tiên chốt <strong>vở viết tay Cơ sở Toán</strong> (thi 16/12) và hoàn thiện bảng so sánh <strong>Kỹ thuật Dữ liệu</strong> vào buổi tối.';
+      }
+      return 'Ưu tiên in ấn, dán giấy nhớ phân màu và luyện <strong>Template tự luận Star Schema / Big Data Architecture</strong> cho môn <strong>Kỹ thuật Dữ liệu</strong> (thi 18/12).';
+    }
+
+    function renderAlertBanner(stats, sysDate) {
+      const alertBox = document.getElementById('scheduleAlertBox');
+      const actualTotal = stats.totalDone;
+
+      // Case 1: System date is BEFORE 2026-12-09
+      if (sysDate.isoDate < SCHEDULE_START_DATE) {
+        const daysToStart = getDaysUntilExam(SCHEDULE_START_DATE, sysDate.midnightLocal);
+        alertBox.className =
+          'rounded-xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-slate-50 p-4 transition-all duration-300';
+        alertBox.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-indigo-200 text-indigo-700">
+                  Hôm nay: ${sysDate.fullDisplay}
+                </span>
+                <span class="text-xs font-semibold text-indigo-600">
+                  Còn ${daysToStart} ngày tới ngày bắt đầu kế hoạch
+                </span>
+              </div>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                Kế hoạch chính thức bắt đầu từ 09/12/2026
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Hiện bạn đã hoàn thành trước <strong>${actualTotal} / ${TOTAL_POMOS} Pomodoro</strong>. Bạn có thể check trước các mục tiêu ngay từ bây giờ để tạo lợi thế!
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 2: System date is AFTER 2026-12-18
+      if (sysDate.isoDate > SCHEDULE_END_DATE) {
+        const pct = Math.round((actualTotal / TOTAL_POMOS) * 100);
+        alertBox.className =
+          'rounded-xl border border-slate-300 bg-gradient-to-r from-slate-100 to-indigo-50/60 p-4 transition-all duration-300';
+        alertBox.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-slate-800 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 013 3h-15a3 3 0 013-3m9 0v-3.375c0-.621-.503-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.007 0H9.497m5.007 0a7.454 7.454 0 01-.982-3.172M9.497 14.25a7.454 7.454 0 00.981-3.172M5.25 4.236c-.982.143-1.954.317-2.916.52A6.003 6.003 0 007.73 9.728M5.25 4.236V4.5c0 2.108.966 3.99 2.48 5.228M5.25 4.236V2.721C7.456 2.41 9.71 2.25 12 2.25c2.291 0 4.545.16 6.75.47v1.516M7.73 9.728a6.726 6.726 0 002.748 1.35m8.272-6.842V4.5c0 2.108-.966 3.99-2.48 5.228m2.48-5.492a46.32 46.32 0 012.916.52 6.003 6.003 0 01-5.395 4.972m0 0a6.726 6.726 0 01-2.749 1.35m0 0a6.772 6.772 0 01-3.044 0" />
+              </svg>
+            </div>
+            <div class="space-y-1">
+              <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-slate-200 text-slate-700">
+                Hôm nay: ${sysDate.fullDisplay}
+              </span>
+              <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                Tổng kết kỳ ôn thi: Đã hoàn thành ${actualTotal} / ${TOTAL_POMOS} Pomodoro (${pct}%)
+              </h2>
+              <p class="text-xs sm:text-sm text-slate-600">
+                Lịch ôn tập từ 09/12/2026 đến 18/12/2026 đã khép lại. Chúc bạn đạt kết quả cao nhất cho cả 3 môn thi!
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 3: System date is WITHIN the active exam prep window (2026-12-09 to 2026-12-18)
+      const dayObj = SCHEDULE_DATA.find((d) => d.date === sysDate.isoDate);
+      const todayDone = stats.byDay[dayObj.date] || 0;
+      const todayTarget = dayObj.dailyTarget;
+      const cumulativeTargetToToday = dayObj.cumulativeTarget;
+
+      const cumulativeBehind = cumulativeTargetToToday - actualTotal;
+      const dayBehind = todayTarget - todayDone;
+
+      if (todayDone < todayTarget || actualTotal < cumulativeTargetToToday) {
+        const isCumulativeBehind = cumulativeBehind > 0;
+        const missingCount = Math.max(cumulativeBehind, dayBehind);
+        const missingHours = (missingCount * 0.5).toFixed(1);
+        const advice = getPrioritySubjectAdvice(dayObj.date);
+
+        alertBox.className = isCumulativeBehind
+          ? 'rounded-xl border border-rose-300 bg-gradient-to-r from-rose-50 to-amber-50/75 p-4 transition-all duration-300'
+          : 'rounded-xl border border-amber-300 bg-amber-50/90 p-4 transition-all duration-300';
+
+        alertBox.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl ${
+              isCumulativeBehind ? 'bg-rose-600' : 'bg-amber-500'
+            } text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+              </svg>
+            </div>
+            <div class="space-y-1.5 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border ${
+                  isCumulativeBehind ? 'border-rose-200 text-rose-700' : 'border-amber-200 text-amber-800'
+                }">
+                  Hôm nay: ${sysDate.fullDisplay}
+                </span>
+              </div>
+              <h2 class="text-sm sm:text-base font-extrabold ${
+                isCumulativeBehind ? 'text-rose-900' : 'text-amber-900'
+              }">
+                ${
+                  isCumulativeBehind
+                    ? `Cảnh báo chậm tiến độ: Đang thiếu ${cumulativeBehind} Pomodoro (${missingHours} giờ học)`
+                    : `Cảnh báo tiến độ trong ngày: Còn thiếu ${dayBehind} Pomodoro (${missingHours} giờ học)`
+                }
+              </h2>
+              <p class="text-xs sm:text-sm ${
+                isCumulativeBehind ? 'text-rose-800' : 'text-amber-800'
+              }">
+                Hôm nay (${sysDate.formattedDate}): <strong>${todayDone} / ${todayTarget} Pomodoro</strong> •
+                Tổng tích lũy đến hết hôm nay: <strong>${actualTotal} / ${cumulativeTargetToToday} Pomodoro</strong>.
+              </p>
+              <p class="text-xs text-slate-800 bg-white/85 border border-slate-200/80 rounded-lg px-3 py-2">
+                💡 ${advice}
+              </p>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // On track or ahead
+      const aheadPomos = actualTotal - cumulativeTargetToToday;
+      alertBox.className =
+        'rounded-xl border border-emerald-300 bg-gradient-to-r from-emerald-50 to-teal-50/75 p-4 transition-all duration-300';
+      alertBox.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+          <div class="space-y-1">
+            <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold bg-white border border-emerald-200 text-emerald-700">
+              Hôm nay: ${sysDate.fullDisplay}
+            </span>
+            <h2 class="text-sm sm:text-base font-extrabold text-emerald-900">
+              ${
+                actualTotal === TOTAL_POMOS
+                  ? 'Hoàn thành xuất sắc 100% kế hoạch ôn thi (82 / 82 Pomodoro)!'
+                  : aheadPomos > 0
+                  ? `Vượt tiến độ (+${aheadPomos} Pomodoro so với mục tiêu tích lũy)`
+                  : 'Đúng tiến độ kế hoạch!'
+              }
+            </h2>
+            <p class="text-xs sm:text-sm text-emerald-800">
+              Hôm nay (${sysDate.formattedDate}): <strong>${todayDone} / ${todayTarget} Pomodoro</strong> •
+              Tổng tích lũy: <strong>${actualTotal} / ${cumulativeTargetToToday} Pomodoro</strong>.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 4. RENDERING FUNCTIONS
+    // =========================================================================
+    function renderTopStatsAndSlider(stats, sysDate) {
+      const exactPercent = (stats.totalDone / TOTAL_POMOS) * 100;
+      const roundedPercent = Math.round(exactPercent);
+      const hoursDone = (stats.totalDone * 0.5).toFixed(1);
+      const totalHours = (TOTAL_POMOS * 0.5).toFixed(1);
+
+      document.getElementById('overallSummaryText').textContent =
+        `${stats.totalDone} / ${TOTAL_POMOS} Pomodoro • ${roundedPercent}%`;
+      document.getElementById('overallHoursText').textContent =
+        `(${hoursDone} / ${totalHours} giờ học)`;
+
+      // Update read-only visual slider track & thumb
+      const sliderEl = document.getElementById('overallReadonlySlider');
+      sliderEl.setAttribute('aria-valuenow', String(stats.totalDone));
+      document.getElementById('overallSliderFill').style.width = `${exactPercent}%`;
+      document.getElementById('overallSliderThumb').style.left = `${exactPercent}%`;
+
+      renderAlertBanner(stats, sysDate);
+    }
+
+    function renderSubjectCards(stats, sysDate) {
+      const container = document.getElementById('subjectCardsContainer');
+      const order = ['ktht', 'cstoan', 'ktdl'];
+
+      container.innerHTML = order
+        .map((subId, idx) => {
+          const sub = SUBJECTS[subId];
+          const done = stats.bySubject[subId];
+          const pct = Math.round((done / sub.totalPomos) * 100);
+          const daysLeft = getDaysUntilExam(sub.examDate, sysDate.midnightLocal);
+
+          let countdownBadgeHtml = '';
+          if (daysLeft > 1) {
+            countdownBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">Còn ${daysLeft} ngày</span>`;
+          } else if (daysLeft === 1) {
+            countdownBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Ngày mai thi</span>`;
+          } else if (daysLeft === 0) {
+            countdownBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 animate-pulse">Hôm nay thi!</span>`;
+          } else {
+            countdownBadgeHtml = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">Đã thi xong</span>`;
+          }
+
+          return `
+            <div class="bg-white rounded-2xl border ${sub.borderCol} p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3.5">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${sub.badgeBg} ${sub.badgeText}">
+                    Môn ${idx + 1} • ${sub.examLabel}
+                  </span>
+                  ${countdownBadgeHtml}
+                </div>
+
+                <h3 class="text-base font-extrabold text-slate-900 leading-snug">
+                  ${sub.name}
+                </h3>
+
+                <div class="text-xs text-slate-600 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+                  <span class="font-semibold text-slate-700">Quy định phòng thi:</span> ${sub.cheatSheetRule}
+                </div>
+              </div>
+
+              <div class="space-y-1.5 pt-1">
+                <div class="flex justify-between items-center text-xs font-bold">
+                  <span class="text-slate-600">${done} / ${sub.totalPomos} Pomodoro</span>
+                  <span class="${sub.accentText}">${pct}%</span>
+                </div>
+                <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div class="h-full ${sub.barColor} rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function renderScheduleList(stats, sysDate) {
+      const container = document.getElementById('scheduleContainer');
+      let hasVisibleTasks = false;
+
+      const html = SCHEDULE_DATA.map((day) => {
+        const filteredTasks = day.tasks.filter((task) => {
+          if (activeSubjectFilter !== 'all' && task.subject !== activeSubjectFilter) {
+            return false;
+          }
+          const doneCount = task.pomoLabels.filter((_, i) => completedPomos[`${task.id}:${i}`]).length;
+          const isComplete = doneCount === task.pomoLabels.length;
+
+          if (activeStatusFilter === 'completed' && !isComplete) return false;
+          if (activeStatusFilter === 'pending' && isComplete) return false;
+          return true;
+        });
+
+        if (filteredTasks.length === 0) return '';
+        hasVisibleTasks = true;
+
+        const dayDone = stats.byDay[day.date] || 0;
+        const isDayComplete = dayDone === day.dailyTarget;
+        const isToday = day.date === sysDate.isoDate;
+
+        const tasksHtml = filteredTasks
+          .map((task) => {
+            const sub = SUBJECTS[task.subject];
+            const doneCount = task.pomoLabels.filter((_, idx) => completedPomos[`${task.id}:${idx}`]).length;
+            const totalCount = task.pomoLabels.length;
+            const isBlockComplete = doneCount === totalCount;
+
+            const pillsHtml = task.pomoLabels
+              .map((label, idx) => {
+                const key = `${task.id}:${idx}`;
+                const checked = !!completedPomos[key];
+                return `
+                  <button
+                    type="button"
+                    onclick="toggleSinglePomo('${task.id}', ${idx})"
+                    aria-pressed="${checked}"
+                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition-all cursor-pointer select-none ${
+                      checked
+                        ? `${sub.barColor} border-transparent text-white shadow-2xs`
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-slate-400 hover:bg-slate-50'
+                    }"
+                  >
+                    ${checked ? '✓ ' : ''}${label}
+                  </button>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="rounded-xl border p-4 transition-all ${
+                isBlockComplete
+                  ? 'bg-slate-50/90 border-slate-200'
+                  : 'bg-white border-slate-200 hover:border-slate-300'
+              }">
+                <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+                  <!-- Left: Block Checkbox + Task Content -->
+                  <div class="flex items-start gap-3 flex-1">
+                    <input
+                      type="checkbox"
+                      ${isBlockComplete ? 'checked' : ''}
+                      onchange="toggleTaskBlock('${task.id}')"
+                      aria-label="Hoàn thành toàn bộ mục này"
+                      class="mt-1 w-5 h-5 rounded-md border-slate-300 ${sub.checkboxAccent} cursor-pointer shrink-0"
+                    />
+                    <div class="space-y-1.5 flex-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="px-2.5 py-0.5 rounded-lg text-xs font-bold ${sub.badgeBg} ${sub.badgeText}">
+                          ${sub.shortName}
+                        </span>
+                        <span class="text-xs font-semibold text-slate-400">
+                          ${doneCount}/${totalCount} Pomodoro
+                        </span>
+                      </div>
+
+                      <p class="text-sm font-semibold leading-relaxed ${
+                        isBlockComplete ? 'line-through text-slate-400' : 'text-slate-900'
+                      }">
+                        ${task.goal}
+                      </p>
+
+                      <div class="text-xs text-slate-700 bg-slate-50 border border-slate-200/80 rounded-lg px-3 py-2">
+                        <span class="font-bold text-slate-800">Sản phẩm:</span> ${task.deliverable}
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Right: Individual Clickable Pomodoro Pills -->
+                  <div class="flex flex-wrap items-center gap-1.5 pl-8 lg:pl-0 shrink-0">
+                    ${pillsHtml}
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+
+        return `
+          <article id="day-card-${day.date}" class="bg-white rounded-2xl border ${
+            isToday ? 'border-indigo-500 ring-2 ring-indigo-100' : 'border-slate-200'
+          } shadow-xs overflow-hidden">
+            <!-- Day Header -->
+            <div class="${
+              isToday ? 'bg-indigo-50/70 border-indigo-200' : 'bg-slate-50 border-slate-200'
+            } border-b px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  ${
+                    isToday
+                      ? `<span class="px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide rounded-full bg-indigo-600 text-white shadow-2xs">HÔM NAY</span>`
+                      : ''
+                  }
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+                    ${day.displayDate}
+                  </h3>
+                  ${
+                    day.examBadge
+                      ? `<span class="px-2.5 py-0.5 text-[11px] font-extrabold rounded-full bg-rose-100 text-rose-800 border border-rose-200">${day.examBadge}</span>`
+                      : ''
+                  }
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600">${day.subtitle}</p>
+              </div>
+
+              <!-- Daily Counter Badge & "Hoàn thành ngày" Toggle -->
+              <div class="flex items-center gap-2.5 shrink-0">
+                <span class="px-2.5 py-1 rounded-xl text-xs font-extrabold ${
+                  isDayComplete
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-slate-200/80 text-slate-700'
+                }">
+                  ${dayDone} / ${day.dailyTarget} Pomo
+                </span>
+                <button
+                  type="button"
+                  onclick="toggleWholeDay('${day.date}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer ${
+                    isDayComplete
+                      ? 'bg-emerald-600 border-emerald-600 text-white hover:bg-emerald-700'
+                      : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-100'
+                  }"
+                >
+                  ${isDayComplete ? '✓ Đã hoàn thành ngày' : 'Hoàn thành ngày'}
+                </button>
+              </div>
+            </div>
+
+            <!-- Tasks List -->
+            <div class="p-4 sm:p-5 space-y-3">
+              ${tasksHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      if (!hasVisibleTasks) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center space-y-1.5">
+            <p class="text-base font-bold text-slate-700">Không có hạng mục nào khớp với bộ lọc hiện tại</p>
+            <p class="text-xs text-slate-500">Hãy chọn lại "Tất cả" để hiển thị toàn bộ kế hoạch.</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = html;
+      }
+    }
+
+    function renderAll() {
+      const sysDate = getSystemDateInfo();
+      lastRenderedDateStr = sysDate.isoDate;
+      const stats = getCompletedStats();
+      renderTopStatsAndSlider(stats, sysDate);
+      renderSubjectCards(stats, sysDate);
+      renderScheduleList(stats, sysDate);
+    }
+
+    // =========================================================================
+    // 5. INTERACTION HANDLERS (CHECK-OFF, FILTERS, JSON IO)
+    // =========================================================================
+    function toggleSinglePomo(taskId, pomoIdx) {
+      const key = `${taskId}:${pomoIdx}`;
+      if (completedPomos[key]) {
+        delete completedPomos[key];
+      } else {
+        completedPomos[key] = true;
+      }
+      saveProgress();
+      renderAll();
+    }
+
+    function toggleTaskBlock(taskId) {
+      let targetTask = null;
+      for (const day of SCHEDULE_DATA) {
+        const found = day.tasks.find((t) => t.id === taskId);
+        if (found) {
+          targetTask = found;
+          break;
+        }
+      }
+      if (!targetTask) return;
+
+      const allChecked = targetTask.pomoLabels.every((_, idx) => completedPomos[`${taskId}:${idx}`]);
+      targetTask.pomoLabels.forEach((_, idx) => {
+        const key = `${taskId}:${idx}`;
+        if (allChecked) {
+          delete completedPomos[key];
+        } else {
+          completedPomos[key] = true;
+        }
+      });
+
+      saveProgress();
+      renderAll();
+    }
+
+    function toggleWholeDay(dateStr) {
+      const dayObj = SCHEDULE_DATA.find((d) => d.date === dateStr);
+      if (!dayObj) return;
+
+      let allDayChecked = true;
+      dayObj.tasks.forEach((task) => {
+        task.pomoLabels.forEach((_, idx) => {
+          if (!completedPomos[`${task.id}:${idx}`]) {
+            allDayChecked = false;
+          }
+        });
+      });
+
+      dayObj.tasks.forEach((task) => {
+        task.pomoLabels.forEach((_, idx) => {
+          const key = `${task.id}:${idx}`;
+          if (allDayChecked) {
+            delete completedPomos[key];
+          } else {
+            completedPomos[key] = true;
+          }
+        });
+      });
+
+      saveProgress();
+      renderAll();
+    }
+
+    function setSubjectFilter(subId) {
+      activeSubjectFilter = subId;
+      document.querySelectorAll('.sub-filter-btn').forEach((btn) => {
+        if (btn.dataset.subFilter === subId) {
+          btn.className = 'sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white transition cursor-pointer';
+        } else {
+          btn.className = 'sub-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer';
+        }
+      });
+      renderScheduleList(getCompletedStats(), getSystemDateInfo());
+    }
+
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      document.querySelectorAll('.status-filter-btn').forEach((btn) => {
+        if (btn.dataset.statusFilter === status) {
+          btn.className = 'status-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+        } else {
+          btn.className = 'status-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+      renderScheduleList(getCompletedStats(), getSystemDateInfo());
+    }
+
+    // Export / Import JSON for transferring progress across devices
+    function exportProgressJSON() {
+      try {
+        const sysDate = getSystemDateInfo();
+        const payload = {
+          app: 'GetGo',
+          exportedAt: new Date().toISOString(),
+          completedPomos: completedPomos,
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `getgo-progress-${sysDate.isoDate}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất file tiến độ JSON!', '📥');
+      } catch (err) {
+        showToast('Không thể xuất file dữ liệu.', '⚠️');
+      }
+    }
+
+    function triggerImportJSON() {
+      document.getElementById('importFileInput').click();
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const importedMap = parsed.completedPomos || parsed;
+          if (!importedMap || typeof importedMap !== 'object') {
+            throw new Error('Định dạng không hợp lệ');
+          }
+          const sanitized = {};
+          VALID_POMO_KEYS.forEach((k) => {
+            if (importedMap[k]) sanitized[k] = true;
+          });
+          completedPomos = sanitized;
+          saveProgress();
+          renderAll();
+          showToast(`Đã nhập tiến độ (${Object.keys(sanitized).length}/82 Pomodoro)!`, '✅');
+        } catch (err) {
+          showToast('File JSON không hợp lệ, vui lòng kiểm tra lại.', '⚠️');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function openResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeResetModal() {
+      const modal = document.getElementById('resetModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmResetProgress() {
+      completedPomos = {};
+      saveProgress();
+      closeResetModal();
+      renderAll();
+      showToast('Đã đặt lại toàn bộ tiến độ về 0 / 82 Pomodoro.', '🔄');
+    }
+
+    let toastTimeout = null;
+    function showToast(message, icon = '✅') {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 6. INITIALIZE & AUTO-SYNC ON DAY ROLLOVER / TAB VISIBILITY
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadProgress();
+      renderAll();
+
+      // Re-check system date when returning to the tab or every minute at midnight rollover
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+          const currentIso = getSystemDateInfo().isoDate;
+          if (currentIso !== lastRenderedDateStr) {
+            renderAll();
+          }
+        }
+      });
+
+      setInterval(() => {
+        const currentIso = getSystemDateInfo().isoDate;
+        if (currentIso !== lastRenderedDateStr) {
+          renderAll();
+        }
+      }, 60000);
+    });
+  </script>
+</body>
+</html>
